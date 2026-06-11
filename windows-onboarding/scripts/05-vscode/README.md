@@ -9,3 +9,7 @@ Windows/WSL2 differences:
 - Installs extensions through the WSL2-accessible `code` command
 - Writes VS Code user settings to the Windows `%APPDATA%` Code profile
 - Configures Podman settings for projects opened through Remote WSL
+
+Extension versions are not pinned. This step installs missing extensions and
+leaves existing ones alone. To refresh already-installed extensions to the latest
+Marketplace versions, run `./run-onboarding.sh vscode --force`.
