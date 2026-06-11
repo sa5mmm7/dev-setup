@@ -9,6 +9,10 @@
 
 ## Extensions installed
 
+Extension versions are not pinned. This step installs missing extensions and
+leaves existing ones alone. To refresh already-installed extensions to the latest
+Marketplace versions, run `./run-onboarding.sh vscode --force`.
+
 | Extension | Purpose |
 | --- | --- |
 | Python, Pylance | Core Python language support |
@@ -58,5 +62,6 @@ Commit signing is enabled automatically if step 2 was run. VS Code will sign com
 
 ```bash
 ./run-onboarding.sh 5   # re-run this step if settings need resetting
+./run-onboarding.sh vscode --force  # refresh installed extensions to latest
 code onboarding.code-workspace  # open the configured workspace
 ```

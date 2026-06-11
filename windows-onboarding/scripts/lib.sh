@@ -8,8 +8,10 @@ export ONBOARDING_ROOT
 # Load team-specific config (GCP project, Python versions, etc.)
 if [[ ! -f "${ONBOARDING_ROOT}/config/team.env" ]]; then
   echo "[ERROR] config/team.env not found."
-  echo "        Copy config/team.env.example to config/team.env and fill in your values:"
+  echo "        This file is gitignored because it contains team-specific settings for this public repo."
+  echo "        Ask for the real team.env, or create a local one from the example if no internal version exists yet:"
   echo "          cp ${ONBOARDING_ROOT}/config/team.env.example ${ONBOARDING_ROOT}/config/team.env"
+  echo "          \$EDITOR ${ONBOARDING_ROOT}/config/team.env"
   exit 1
 fi
 # shellcheck source=/dev/null
