@@ -43,14 +43,14 @@ Runnable actions are available via `Terminal > Run Task` or `Cmd+Shift+P > Run T
 | Podman: Build | Build the project Dockerfile |
 | Podman: Build Dev | Build the Dockerfile.dev |
 | Podman: Install sub-project requirements | Install requirements.txt from subdirectories |
-| Project: Setup dev container + VS Code config | Run project-devcontainer for the current repo |
+| Project: Setup dev container + VS Code config | Run project-dev-setup for the current repo |
 | Python: Switch version | Pick a pyenv version and set it for the current project |
 
 After switching Python version, reload the VS Code window (`Cmd+Shift+P > Reload Window`) to pick up the change.
 
 ## Dev containers
 
-The `.devcontainer/` folder lets you run your code inside a Podman container. Run `project-devcontainer` from any repo root to set one up, then `Cmd+Shift+P > Dev Containers: Reopen in Container`.
+The `.devcontainer/` folder lets you run your code inside a Podman container. Run `project-dev-setup` from any repo root to set one up, then `Cmd+Shift+P > Dev Containers: Reopen in Container`.
 
 If a `requirements.txt` exists in the project root it will be installed automatically when the container starts.
 

@@ -17,6 +17,24 @@ fi
 # shellcheck source=/dev/null
 source "${ONBOARDING_ROOT}/config/team.env"
 
+GIT_DEFAULT_BRANCH="${GIT_DEFAULT_BRANCH:-main}"
+
+# NOTE: this function is duplicated verbatim in mac-onboarding/scripts/lib.sh.
+# Keep both in sync if you change the logic here.
+configure_git_defaults() {
+  local branch
+  branch="$(git config --global init.defaultBranch 2>/dev/null || true)"
+
+  if [[ "${branch}" == "${GIT_DEFAULT_BRANCH}" ]]; then
+    info "git init.defaultBranch already set to ${GIT_DEFAULT_BRANCH}."
+  elif [[ -n "${branch}" ]]; then
+    info "git init.defaultBranch already set to ${branch}; leaving manual setting unchanged."
+  else
+    git config --global init.defaultBranch "${GIT_DEFAULT_BRANCH}"
+    info "Set git init.defaultBranch: ${GIT_DEFAULT_BRANCH}"
+  fi
+}
+
 info()  { echo "[INFO] $*"; }
 warn()  { echo "[WARN] $*"; }
 error() { echo "[ERROR] $*"; exit 1; }
@@ -179,6 +197,48 @@ if updated:
 else:
     print("[INFO] VS Code Podman settings already configured.")
 EOF
+}
+
+configure_commit_message_editor() {
+  if ! check_command code; then
+    info "VS Code not installed yet — commit message editor config will be applied in step 5."
+    return
+  fi
+  local appdata
+  # shellcheck disable=SC2016
+  appdata="$(powershell.exe -Command '$env:APPDATA' 2>/dev/null | tr -d '\r\n')"
+  if [[ -z "${appdata}" ]]; then
+    warn "Could not determine Windows APPDATA path — skipping commit message editor config."
+    return
+  fi
+  local user_dir
+  user_dir="$(wslpath "${appdata}")/Code/User"
+  local dest="${user_dir}/commit-message-editor.json"
+  local src="${ONBOARDING_ROOT}/config/vscode/commit-message-editor.json"
+  if [[ ! -f "${src}" ]]; then
+    warn "Commit message editor config not found: ${src}"
+    return
+  fi
+  mkdir -p "${user_dir}"
+  cp "${src}" "${dest}"
+  python3 - "${dest}" "${user_dir}/settings.json" <<'EOF'
+import json, sys, os
+config_path, settings_path = sys.argv[1], sys.argv[2]
+if not os.path.exists(settings_path):
+    settings = {}
+else:
+    with open(settings_path) as f:
+        try: settings = json.load(f)
+        except json.JSONDecodeError: settings = {}
+if settings.get("commit-message-editor.configFile") != config_path:
+    settings["commit-message-editor.configFile"] = config_path
+    with open(settings_path, "w") as f:
+        json.dump(settings, f, indent=2)
+    print("[INFO] Commit message editor config registered in VS Code user settings.")
+else:
+    print("[INFO] Commit message editor config already registered.")
+EOF
+  info "Commit message editor config deployed to ${dest}"
 }
 
 ensure_apt() {
