@@ -74,6 +74,10 @@ cd ~/team-config
 
 The private repo's `config/team.env` overrides defaults with your org's GCP project, Artifact Registry, Python versions, and Podman resource settings.
 
+`GIT_DEFAULT_BRANCH` controls the global `git init.defaultBranch` value set by
+step 2 when a developer has not already configured one. It defaults to `main`
+when omitted from `config/team.env`.
+
 ## Steps
 
 | # | Name   | What it does                              |
@@ -105,17 +109,17 @@ extensions to the latest Marketplace versions, run:
 Check everything is set up correctly:
 
 ```bash
-./mac-onboarding/onboarding-doctor.sh
+./run-doctor.sh
 ```
 
 Set up VS Code dev container config for a project repo:
 
 ```bash
 cd /path/to/your-repo
-project-devcontainer
+project-dev-setup
 ```
 
-This deploys `.vscode/`, `.devcontainer/`, `.pre-commit-config.yaml`, and `.gitmessage.txt` into the repo. Commit the results so every dev gets them on clone.
+This deploys `.vscode/` into the repo. Commit the results so every dev gets them on clone.
 
 ## Configuration
 
@@ -135,8 +139,9 @@ cp config/team.env.example config/team.env
 
 ```text
 bootstrap.sh                  curl this on a new machine
-run-onboarding.sh             OS-detecting entry point
-project-devcontainer.sh       per-repo VS Code + dev container setup
+run-onboarding.sh             OS-detecting onboarding entry point
+run-doctor.sh                 OS-detecting doctor entry point
+project-dev-setup.sh          per-repo VS Code setup
 config/
   team.env.example            copy to team.env and fill in your values
   vscode/                     settings, workspace, devcontainer templates

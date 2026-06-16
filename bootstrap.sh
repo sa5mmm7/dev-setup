@@ -29,7 +29,7 @@ find_onboarding_root() {
   local dir="${1}"
 
   while [[ "${dir}" != "/" ]]; do
-    if [[ -f "${dir}/bootstrap.sh" && -f "${dir}/run-onboarding.sh" && -d "${dir}/config" ]]; then
+    if [[ -d "${dir}/.git" && -f "${dir}/bootstrap.sh" && -f "${dir}/run-onboarding.sh" && -d "${dir}/config" ]]; then
       echo "${dir}"
       return 0
     fi
@@ -89,9 +89,6 @@ resolve_clone_dir() {
       echo "${existing_root}"
       return
     fi
-
-    echo "${bootstrap_dir}/dev-setup"
-    return
   fi
 
   echo "${PWD}/dev-setup"
@@ -167,6 +164,9 @@ if [[ ! -f "${CLONE_DIR}/config/team.env" ]]; then
     info "Copying team config from ${TEAM_ENV_PATH}..."
     cp "${TEAM_ENV_PATH}" "${CLONE_DIR}/config/team.env"
   elif [[ -n "${TEAM_ENV_URL:-}" ]]; then
+    # Require HTTPS to prevent passive interception. The URL itself must point
+    # to a server you control — HTTPS does not validate the content's origin.
+    [[ "${TEAM_ENV_URL}" == https://* ]] || error "TEAM_ENV_URL must use HTTPS: ${TEAM_ENV_URL}"
     command -v curl >/dev/null 2>&1 || error "curl not found. Install curl or create ${CLONE_DIR}/config/team.env manually."
     info "Downloading team config to ${CLONE_DIR}/config/team.env..."
     curl -fsSL "${TEAM_ENV_URL}" -o "${CLONE_DIR}/config/team.env"
@@ -200,7 +200,7 @@ fi
 # --- run doctor ---
 echo ""
 info "Repo ready. Running onboarding doctor..."
-bash "${CLONE_DIR}/${DOCTOR_SCRIPT}"
+(cd "${CLONE_DIR}" && bash "${DOCTOR_SCRIPT}")
 
 echo ""
 info "Doctor finished. To install or repair missing tools, run:"
