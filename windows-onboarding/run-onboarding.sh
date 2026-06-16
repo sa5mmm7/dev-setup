@@ -40,14 +40,14 @@ run_step() {
 
 install_project_tool() {
   mkdir -p "${HOME}/.local/bin"
-  ln -sf "${ONBOARDING_ROOT}/project-devcontainer.sh" "${HOME}/.local/bin/project-devcontainer"
+  ln -sf "${ONBOARDING_ROOT}/project-dev-setup.sh" "${HOME}/.local/bin/project-dev-setup"
   # shellcheck disable=SC2016
   if append_zshrc 'export PATH="${HOME}/.local/bin:${PATH}"'; then
     local profile
     profile="$(shell_profile)"
     echo "[WARN] ${profile} was updated — run: source ${profile}  (or open a new terminal)"
   fi
-  echo "[INFO] Installed: project-devcontainer (run from any repo root to set up dev container)"
+  echo "[INFO] Installed: project-dev-setup (run from any repo root to set up dev container)"
 }
 
 run_all() {

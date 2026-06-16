@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Ruff: Lint",
+      "label": "Python: Lint",
       "type": "shell",
       "command": "ruff check .",
       "group": "build",
@@ -14,9 +14,9 @@
       "problemMatcher": []
     },
     {
-      "label": "Ruff: Fix",
+      "label": "Python: Fix / Format",
       "type": "shell",
-      "command": "ruff check --fix .",
+      "command": "ruff check --fix . && ruff format .",
       "group": "build",
       "presentation": {
         "reveal": "always",
@@ -26,33 +26,9 @@
       "problemMatcher": []
     },
     {
-      "label": "Pre-commit: Run all hooks",
+      "label": "Podman: Build",
       "type": "shell",
-      "command": "pre-commit run --all-files",
-      "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "focus": true
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "Podman: Build (Dockerfile)",
-      "type": "shell",
-      "command": "[[ -f Dockerfile ]] && podman build -f Dockerfile -t $(basename $PWD) . || echo '[WARN] No Dockerfile found in project root'",
-      "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "focus": true
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "Podman: Build Dev (Dockerfile.dev)",
-      "type": "shell",
-      "command": "[[ -f Dockerfile.dev ]] && podman build -f Dockerfile.dev -t $(basename $PWD):dev . || echo '[WARN] No Dockerfile.dev found in project root'",
+      "command": "if [[ -f .vscode/podman-build.sh ]]; then bash .vscode/podman-build.sh; else echo '[WARN] .vscode/podman-build.sh not found — run: project-dev-setup'; fi",
       "group": "build",
       "presentation": {
         "reveal": "always",
@@ -64,7 +40,7 @@
     {
       "label": "Podman: Install sub-project requirements",
       "type": "shell",
-      "command": "bash .vscode/install-requirements.sh",
+      "command": "if [[ -f .vscode/install-requirements.sh ]]; then bash .vscode/install-requirements.sh; else echo '[WARN] .vscode/install-requirements.sh not found — run: project-dev-setup'; fi",
       "group": "build",
       "presentation": {
         "reveal": "always",
@@ -74,9 +50,9 @@
       "problemMatcher": []
     },
     {
-      "label": "Project: Setup dev container + VS Code config",
+      "label": "Project: Setup VS Code + git config",
       "type": "shell",
-      "command": "project-devcontainer",
+      "command": "project-dev-setup",
       "group": "build",
       "presentation": {
         "reveal": "always",
@@ -84,27 +60,6 @@
         "focus": true
       },
       "problemMatcher": []
-    },
-    {
-      "label": "Python: Switch version (pyenv local)",
-      "type": "shell",
-      "command": "pyenv local ${input:pythonVersion} && echo 'Reload VS Code window to apply: Cmd+Shift+P > Reload Window'",
-      "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "focus": false
-      },
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "pythonVersion",
-      "type": "pickString",
-      "description": "Select Python version",
-      "options": ["3.9.18", "3.10.14", "3.14.0"],
-      "default": "3.14.0"
     }
   ]
 }

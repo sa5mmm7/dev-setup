@@ -30,13 +30,54 @@ install_ruff() {
   fi
 }
 
+install_uv() {
+  if ! check_command uv; then
+    info "Installing uv..."
+    brew install uv
+  else
+    info "uv already installed."
+  fi
+}
+
+resolve_python_version() {
+  local v="${1}"
+  if [[ "${v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "${v}"
+    return
+  fi
+  local prefix_pattern="${v//./\\.}"
+  local resolved
+  resolved="$(pyenv install --list 2>/dev/null \
+    | grep -E "^\s+${prefix_pattern}(\.[0-9]+)*$" \
+    | grep -v '[a-zA-Z]' \
+    | tail -1 \
+    | tr -d ' ')"
+  if [[ -z "${resolved}" ]]; then
+    warn "Cannot resolve Python '${v}' to a known version — try: brew upgrade pyenv" >&2
+    echo ""
+    return
+  fi
+  info "Resolved Python '${v}' → ${resolved}" >&2
+  echo "${resolved}"
+}
+
 install_python_versions() {
   for v in "${PYTHON_VERSIONS[@]}"; do
-    if pyenv versions --bare | grep -qx "${v}"; then
-      info "Python ${v} already installed in pyenv."
+    local resolved
+    resolved="$(resolve_python_version "${v}")"
+    if [[ -z "${resolved}" ]]; then
+      continue
+    fi
+    if pyenv versions --bare | grep -qx "${resolved}"; then
+      info "Python ${resolved} already installed in pyenv."
     else
-      info "Installing Python ${v} via pyenv..."
-      env PYTHON_CONFIGURE_OPTS="--enable-shared" pyenv install -s "${v}"
+      info "Installing Python ${resolved} via pyenv..."
+      # Workaround for a pyenv shim-rebuild race: a stale .pyenv-shim lock file
+      # can cause `pyenv install` to hang or fail on some versions. Remove it
+      # before and after install. Remove once upstream pyenv fixes the race.
+      rm -f "${HOME}/.pyenv/shims/.pyenv-shim"
+      env PYTHON_CONFIGURE_OPTS="--enable-shared" pyenv install -s "${resolved}"
+      rm -f "${HOME}/.pyenv/shims/.pyenv-shim"
     fi
   done
 }
@@ -48,20 +89,42 @@ check_python() {
   else
     ok "pyenv installed"
     for v in "${PYTHON_VERSIONS[@]}"; do
-      [[ -d "${HOME}/.pyenv/versions/${v}" ]] \
-        && ok "Python ${v} installed" \
-        || fail "Python ${v} not found — run: ./run-onboarding.sh 4"
+      if [[ "${v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        if [[ -d "${HOME}/.pyenv/versions/${v}" ]]; then
+          ok "Python ${v} installed"
+        else
+          fail "Python ${v} not found — run: bash ${ONBOARDING_ROOT}/run-onboarding.sh 4"
+        fi
+      else
+        local installed
+        installed="$(pyenv versions --bare 2>/dev/null | grep -E "^${v//./\\.}\.[0-9]+$" | tail -1 || true)"
+        if [[ -n "${installed}" ]]; then
+          ok "Python ${v} installed (${installed})"
+        else
+          fail "Python ${v}.* not found — run: bash ${ONBOARDING_ROOT}/run-onboarding.sh 4"
+        fi
+      fi
     done
   fi
 
-  check_command ruff \
-    && ok "Ruff installed" \
-    || fail "Ruff not found — run: ./run-onboarding.sh 4"
+  if check_command ruff; then
+    ok "Ruff installed"
+  else
+    fail "Ruff not found — run: bash ${ONBOARDING_ROOT}/run-onboarding.sh 4"
+  fi
+
+  if check_command uv; then
+    ok "uv installed"
+  else
+    fail "uv not found — run: bash ${ONBOARDING_ROOT}/run-onboarding.sh 4"
+  fi
 
   # shellcheck disable=SC2016  # single quotes intentional: literal string in .zshrc
-  grep -qxF 'eval "$(pyenv init -)"' ~/.zshrc 2>/dev/null \
-    && ok "pyenv init in ~/.zshrc" \
-    || fail "pyenv init missing from ~/.zshrc — run: ./run-onboarding.sh 4"
+  if grep -qxF 'eval "$(pyenv init -)"' ~/.zshrc 2>/dev/null; then
+    ok "pyenv init in ~/.zshrc"
+  else
+    fail "pyenv init missing from ~/.zshrc — run: bash ${ONBOARDING_ROOT}/run-onboarding.sh 4"
+  fi
 }
 
 main() {
@@ -69,6 +132,7 @@ main() {
   install_pyenv
   install_python_versions
   install_ruff
+  install_uv
   # shellcheck disable=SC2016  # single quotes intentional: literal string in .zshrc
   if append_zshrc 'eval "$(pyenv init -)"'; then
     note "${HOME}/.zshrc was updated — run: source ~/.zshrc  (or open a new terminal)"

@@ -20,7 +20,7 @@ source "${DOCTOR_DIR}/scripts/04-python/run.sh"
 # shellcheck disable=SC1091
 source "${DOCTOR_DIR}/scripts/05-vscode/run.sh"
 # shellcheck disable=SC1091
-source "${ONBOARDING_ROOT}/project-devcontainer.sh"
+source "${ONBOARDING_ROOT}/project-dev-setup.sh"
 
 # --- color support ---
 if [[ -t 1 ]]; then
@@ -39,6 +39,37 @@ check_homebrew() {
   check_command brew \
     && ok "Homebrew installed" \
     || fail "Homebrew not found — run: ./run-onboarding.sh 3"
+}
+
+check_project_tool() {
+  printf "\n🔍 Project tool\n"
+  local link="${HOME}/.local/bin/project-dev-setup"
+  local expected="${ONBOARDING_ROOT}/project-dev-setup.sh"
+
+  if [[ ! -L "${link}" ]]; then
+    fail "project-dev-setup not installed — run: bash ${ONBOARDING_ROOT}/run-onboarding.sh 0"
+    return
+  fi
+
+  local target
+  target="$(readlink "${link}" 2>/dev/null || true)"
+  if [[ "${target}" != "${expected}" ]]; then
+    fail "project-dev-setup symlink is stale (points to ${target}) — run: bash ${ONBOARDING_ROOT}/run-onboarding.sh 0"
+    return
+  fi
+
+  if [[ ! -f "${link}" ]]; then
+    fail "project-dev-setup symlink target is missing — run: bash ${ONBOARDING_ROOT}/run-onboarding.sh 0"
+    return
+  fi
+
+  ok "project-dev-setup installed"
+
+  if [[ ":${PATH}:" != *":${HOME}/.local/bin:"* ]]; then
+    fail "${HOME}/.local/bin not in PATH — run: source ~/.zshrc (or open a new terminal)"
+  else
+    ok "${HOME}/.local/bin in PATH"
+  fi
 }
 
 check_backups() {
@@ -121,7 +152,7 @@ case "${1:-check}" in
     check_podman
     check_python
     check_vscode
-    check_project_files
+    check_project_tool
     check_backups
     print_summary
     ;;

@@ -9,12 +9,32 @@ export ONBOARDING_ROOT
 # Load team-specific config (GCP project, Python versions, etc.)
 if [[ ! -f "${ONBOARDING_ROOT}/config/team.env" ]]; then
   echo "[ERROR] config/team.env not found."
-  echo "        Copy config/team.env.example to config/team.env and fill in your values:"
+  echo "        This file is gitignored because it contains team-specific settings for this public repo."
+  echo "        Ask for the real team.env, or create a local one from the example if no internal version exists yet:"
   echo "          cp ${ONBOARDING_ROOT}/config/team.env.example ${ONBOARDING_ROOT}/config/team.env"
+  echo "          \$EDITOR ${ONBOARDING_ROOT}/config/team.env"
   exit 1
 fi
 # shellcheck source=/dev/null
 source "${ONBOARDING_ROOT}/config/team.env"
+
+GIT_DEFAULT_BRANCH="${GIT_DEFAULT_BRANCH:-main}"
+
+# NOTE: this function is duplicated verbatim in windows-onboarding/scripts/lib.sh.
+# Keep both in sync if you change the logic here.
+configure_git_defaults() {
+  local branch
+  branch="$(git config --global init.defaultBranch 2>/dev/null || true)"
+
+  if [[ "${branch}" == "${GIT_DEFAULT_BRANCH}" ]]; then
+    info "git init.defaultBranch already set to ${GIT_DEFAULT_BRANCH}."
+  elif [[ -n "${branch}" ]]; then
+    info "git init.defaultBranch already set to ${branch}; leaving manual setting unchanged."
+  else
+    git config --global init.defaultBranch "${GIT_DEFAULT_BRANCH}"
+    info "Set git init.defaultBranch: ${GIT_DEFAULT_BRANCH}"
+  fi
+}
 
 info()  { echo "[INFO] $*"; }
 warn()  { echo "[WARN] $*"; }
@@ -158,6 +178,41 @@ if updated:
 else:
     print("[INFO] VS Code Podman settings already configured.")
 EOF
+}
+
+configure_commit_message_editor() {
+  if ! check_command code; then
+    info "VS Code not installed yet — commit message editor config will be applied in step 5."
+    return
+  fi
+  local user_dir="${HOME}/Library/Application Support/Code/User"
+  local dest="${user_dir}/commit-message-editor.json"
+  local src="${ONBOARDING_ROOT}/config/vscode/commit-message-editor.json"
+  if [[ ! -f "${src}" ]]; then
+    warn "Commit message editor config not found: ${src}"
+    return
+  fi
+  mkdir -p "${user_dir}"
+  cp "${src}" "${dest}"
+  python3 - "${dest}" <<'EOF'
+import json, sys, os
+settings_path = os.path.expanduser("~/Library/Application Support/Code/User/settings.json")
+config_path = sys.argv[1]
+if not os.path.exists(settings_path):
+    settings = {}
+else:
+    with open(settings_path) as f:
+        try: settings = json.load(f)
+        except json.JSONDecodeError: settings = {}
+if settings.get("commit-message-editor.configFile") != config_path:
+    settings["commit-message-editor.configFile"] = config_path
+    with open(settings_path, "w") as f:
+        json.dump(settings, f, indent=2)
+    print("[INFO] Commit message editor config registered in VS Code user settings.")
+else:
+    print("[INFO] Commit message editor config already registered.")
+EOF
+  info "Commit message editor config deployed to ${dest}"
 }
 
 ensure_homebrew() {
