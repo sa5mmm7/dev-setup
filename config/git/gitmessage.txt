@@ -1,5 +1,26 @@
-type(scope?): subject
+feat: Short description
 
-body
+# Message body (optional — use imperative present tense, explain motivation)
 
-BREAKING CHANGE: <description>
+# Message footer (optional — e.g. "Closes #123" or "BREAKING CHANGE: ...")
+
+# ─── Conventional Commits ────────────────────────────────────────────────────
+# Format:  type(scope): subject
+#
+# Types:
+#   feat      A new feature
+#   fix       A bug fix
+#   docs      Documentation only changes
+#   style     Formatting, whitespace — no logic change
+#   refactor  Code change that is neither a fix nor a feature
+#   perf      Performance improvement
+#   test      Adding or correcting tests
+#   build     Build system or external dependencies
+#   ci        CI configuration and scripts
+#   chore     Auxiliary tools and configs
+#   revert    Reverting a previous commit
+#   content   Visible content change (labels, copy text)
+#
+# Scope: optional, in parentheses — e.g. feat(auth): add OAuth flow
+# Subject: lowercase, no trailing dot, imperative present tense
+# ──────────────────────────────────────────────────────────────────────────────
