@@ -63,6 +63,7 @@ main() {
   install_extensions "${1:-}"
   # Apply Podman user settings now that VS Code is confirmed installed
   configure_vscode_for_podman
+  configure_commit_message_editor
   info "Step 5 (VS Code) complete."
 }
 
